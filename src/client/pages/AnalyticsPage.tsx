@@ -1,0 +1,19 @@
+import { ErrorState, Loading, Notice, PageHeader, useRemote } from '../components';
+import { formatNumber } from '../api';
+
+export default function AnalyticsPage() {
+  const { data, error, loading, reload } = useRemote<any>('/analytics');
+  if (loading) return <Loading label="正在按实际记录计算评价指标" />;
+  if (error) return <ErrorState message={error} retry={() => void reload()} />;
+  const feedback = data.feedback;
+  const quality = data.quality;
+  const trai = data.trai;
+  return <>
+    <PageHeader eyebrow="EVIDENCE & EVALUATION" title="评价分析" description="聚合 TRAI、资源包质量、采用情况、备课用时和修改负担。样本为空时明确显示“暂无样本”，不以演示数据代替研究证据。" actions={<button className="button button-secondary" onClick={() => void reload()}>重新计算</button>} />
+    <Notice>评价口径保留失败任务与退回记录。当前质量指标为规则校验结果，不是人工标注的内容准确率或答案正确率；尚未建立检索 Recall@10 金标准集，不能替代真实课堂研究。</Notice>
+    <h2>教师 AI 素养（TRAI）</h2><section className="metric-grid"><div className="metric"><span className="metric-label">有效问卷样本</span><strong className="metric-value">{trai.sampleCount}</strong><span className="metric-note">按实际提交人数</span></div><div className="metric"><span className="metric-label">量表总均值</span><strong className="metric-value">{formatNumber(trai.overall, 2)}</strong><span className="metric-note">1—5 分</span></div></section>
+    <section className="card"><div className="card-header"><h2>分题均值</h2><span>样本 n = {trai.sampleCount}</span></div>{trai.items.length ? trai.items.map((item: any) => <div className="bar-row" key={item.id}><span>{item.text}</span><progress max="5" value={item.average} /><span>{item.average.toFixed(2)}</span></div>) : <Notice>尚无 TRAI 问卷样本，请在“需求调研”页面收集后再分析。</Notice>}</section>
+    <h2>资源包质量与异常记录</h2><section className="metric-grid"><div className="metric"><span className="metric-label">质量校验样本</span><strong className="metric-value">{quality.sampleCount}</strong><span className="metric-note">含审核、退回、导出等状态</span></div><div className="metric"><span className="metric-label">内容规则得分</span><strong className="metric-value">{formatNumber(quality.contentAccuracy)}</strong><span className="metric-note">规则校验得分</span></div><div className="metric"><span className="metric-label">答案完整率</span><strong className="metric-value">{formatNumber(quality.answerAccuracy)}</strong><span className="metric-note">题答对应与开放性评价规则</span></div><div className="metric"><span className="metric-label">失败 / 退回</span><strong className="metric-value">{quality.failedCount} / {quality.rejectedCount}</strong><span className="metric-note">完整保留，不做美化剔除</span></div><div className="metric"><span className="metric-label">跨载体规则一致率</span><strong className="metric-value">{formatNumber(quality.crossCarrierConsistency)}</strong><span className="metric-note">题号、答案、分值与引用</span></div></section>
+    <h2>教师采用与备课负担</h2><section className="metric-grid"><div className="metric"><span className="metric-label">反馈样本</span><strong className="metric-value">{feedback.sampleCount}</strong><span className="metric-note">仅正式资源包</span></div><div className="metric"><span className="metric-label">课堂采用率</span><strong className="metric-value">{feedback.adoptionRate === null ? '暂无样本' : `${(feedback.adoptionRate * 100).toFixed(1)}%`}</strong><span className="metric-note">{feedback.adoptedCount} 次实际采用</span></div><div className="metric"><span className="metric-label">以往备课用时</span><strong className="metric-value">{formatNumber(feedback.prepMinutesBefore)}</strong><span className="metric-note">分钟 / 次</span></div><div className="metric"><span className="metric-label">平台后备课用时</span><strong className="metric-value">{formatNumber(feedback.prepMinutesAfter)}</strong><span className="metric-note">分钟 / 次</span></div><div className="metric"><span className="metric-label">平均修改用时</span><strong className="metric-value">{formatNumber(feedback.editMinutes)}</strong><span className="metric-note">分钟 / 次</span></div></section>
+  </>;
+}
